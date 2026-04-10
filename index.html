@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureSphere – AI-Driven Enterprise Cybersecurity Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --bg2: #ffffff;
+    --bg3: #f1f5f9;
+    --text: #0f172a;
+    --text2: #475569;
+    --text3: #94a3b8;
+    --border: rgba(15,23,42,0.1);
+    --accent: #6366f1;
+    --accent2: #8b5cf6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --glass: rgba(255,255,255,0.7);
+    --glass-border: rgba(255,255,255,0.5);
+    --shadow: 0 4px 24px rgba(99,102,241,0.08);
+    --shadow-lg: 0 8px 48px rgba(99,102,241,0.15);
+    --radius: 12px;
+    --radius-lg: 18px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+  #canvas-bg { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; opacity:0.35; }
+  .app { position:relative; z-index:1; }
+
+  /* NAV */
+  nav { position:fixed; top:0; left:0; right:0; z-index:100; padding:0 2rem;
+    background: rgba(248,250,252,0.85); backdrop-filter:blur(20px);
+    border-bottom: 1px solid var(--border); height:64px;
+    display:flex; align-items:center; justify-content:space-between; }
+  .nav-brand { display:flex; align-items:center; gap:10px; font-size:20px; font-weight:700; color:var(--accent); }
+  .nav-brand .icon { width:36px; height:36px; background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; }
+  .nav-links { display:flex; gap:8px; }
+  .nav-btn { padding:8px 18px; border-radius:8px; font-size:14px; font-weight:500;
+    border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer; transition:all 0.2s; }
+  .nav-btn:hover { background:var(--bg3); }
+  .nav-btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .nav-btn.primary:hover { background:#4f46e5; }
+
+  /* SIDEBAR */
+  .layout { display:flex; padding-top:64px; min-height:100vh; }
+  .sidebar { width:240px; min-height:calc(100vh - 64px); background:var(--glass);
+    backdrop-filter:blur(20px); border-right:1px solid var(--border);
+    padding:1.5rem 1rem; position:fixed; top:64px; left:0; bottom:0;
+    overflow-y:auto; transition:transform 0.3s; z-index:50; }
+  .sidebar-section { margin-bottom:1.5rem; }
+  .sidebar-label { font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase;
+    letter-spacing:0.08em; padding:0 8px; margin-bottom:6px; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding:9px 10px;
+    border-radius:8px; cursor:pointer; font-size:14px; color:var(--text2);
+    transition:all 0.15s; margin-bottom:2px; }
+  .sidebar-item:hover { background:var(--bg3); color:var(--text); }
+  .sidebar-item.active { background:rgba(99,102,241,0.1); color:var(--accent); font-weight:500; }
+  .sidebar-item .si-icon { width:18px; text-align:center; font-size:15px; }
+  .sidebar-badge { margin-left:auto; background:var(--danger); color:#fff;
+    font-size:10px; padding:2px 6px; border-radius:999px; font-weight:600; }
+
+  /* MAIN */
+  .main { margin-left:240px; flex:1; padding:2rem; }
+
+  /* PAGES */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* CARDS */
+  .card { background:var(--glass); backdrop-filter:blur(12px);
+    border:1px solid var(--glass-border); border-radius:var(--radius-lg);
+    padding:1.5rem; box-shadow:var(--shadow); }
+  .card-title { font-size:16px; font-weight:600; margin-bottom:1rem; }
+  .card-grid { display:grid; gap:1rem; }
+  .card-grid-2 { grid-template-columns:1fr 1fr; }
+  .card-grid-3 { grid-template-columns:1fr 1fr 1fr; }
+  .card-grid-4 { grid-template-columns:repeat(4,1fr); }
+
+  /* METRIC CARDS */
+  .metric { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.25rem; }
+  .metric-label { font-size:12px; color:var(--text3); font-weight:500; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em; }
+  .metric-value { font-size:28px; font-weight:700; color:var(--text); }
+  .metric-delta { font-size:13px; color:var(--success); margin-top:4px; }
+  .metric-delta.down { color:var(--danger); }
+
+  /* HERO */
+  .hero { min-height:calc(100vh - 64px); display:flex; align-items:center; justify-content:center;
+    text-align:center; padding:4rem 2rem; }
+  .hero-content { max-width:760px; }
+  .hero-badge { display:inline-flex; align-items:center; gap:8px; background:rgba(99,102,241,0.1);
+    color:var(--accent); border:1px solid rgba(99,102,241,0.2); border-radius:999px;
+    padding:6px 16px; font-size:13px; font-weight:500; margin-bottom:2rem; }
+  .hero h1 { font-size:clamp(2.2rem,5vw,3.5rem); font-weight:800; line-height:1.15;
+    background:linear-gradient(135deg,#0f172a 0%,#6366f1 60%,#8b5cf6 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:1.5rem; }
+  .hero p { font-size:1.1rem; color:var(--text2); line-height:1.8; margin-bottom:2.5rem; }
+  .hero-actions { display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; }
+
+  /* BUTTONS */
+  .btn { padding:12px 28px; border-radius:10px; font-size:15px; font-weight:600;
+    border:none; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:8px; }
+  .btn-primary { background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; box-shadow:0 4px 20px rgba(99,102,241,0.3); }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 28px rgba(99,102,241,0.4); }
+  .btn-outline { background:transparent; border:1.5px solid var(--border); color:var(--text); }
+  .btn-outline:hover { background:var(--bg3); }
+  .btn-sm { padding:8px 18px; font-size:13px; border-radius:8px; }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-success { background:var(--success); color:#fff; }
+
+  /* FORMS */
+  .form-group { margin-bottom:1.25rem; }
+  .form-label { font-size:13px; font-weight:500; color:var(--text2); margin-bottom:6px; display:block; }
+  .form-input { width:100%; padding:11px 14px; border:1.5px solid var(--border);
+    border-radius:8px; font-size:14px; background:var(--bg2); color:var(--text);
+    outline:none; transition:border-color 0.2s; }
+  .form-input:focus { border-color:var(--accent); }
+  .form-select { width:100%; padding:11px 14px; border:1.5px solid var(--border);
+    border-radius:8px; font-size:14px; background:var(--bg2); color:var(--text); outline:none; cursor:pointer; }
+  .form-select:focus { border-color:var(--accent); }
+
+  /* AUTH PAGES */
+  .auth-container { min-height:calc(100vh - 64px); display:flex; align-items:center;
+    justify-content:center; padding:2rem; }
+  .auth-card { background:var(--glass); backdrop-filter:blur(20px);
+    border:1px solid var(--glass-border); border-radius:var(--radius-lg);
+    padding:2.5rem; width:100%; max-width:460px; box-shadow:var(--shadow-lg); }
+  .auth-title { font-size:24px; font-weight:700; margin-bottom:0.5rem; }
+  .auth-subtitle { font-size:14px; color:var(--text2); margin-bottom:2rem; }
+
+  /* PASSWORD STRENGTH */
+  .pw-strength { margin-top:8px; }
+  .pw-bars { display:flex; gap:4px; margin-bottom:6px; }
+  .pw-bar { height:4px; flex:1; border-radius:2px; background:var(--bg3); transition:background 0.3s; }
+  .pw-bar.weak { background:var(--danger); }
+  .pw-bar.medium { background:var(--warning); }
+  .pw-bar.strong { background:var(--success); }
+  .pw-text { font-size:12px; color:var(--text3); }
+
+  /* TABS */
+  .tabs { display:flex; gap:4px; background:var(--bg3); border-radius:10px; padding:4px; margin-bottom:1.5rem; }
+  .tab { flex:1; padding:9px; border-radius:7px; text-align:center; font-size:14px;
+    font-weight:500; cursor:pointer; color:var(--text2); transition:all 0.2s; }
+  .tab.active { background:var(--bg2); color:var(--accent); box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+
+  /* ALERTS */
+  .alert { padding:12px 16px; border-radius:8px; font-size:14px; margin-bottom:1rem;
+    display:flex; align-items:center; gap:10px; }
+  .alert-danger { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#b91c1c; }
+  .alert-success { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.2); color:#065f46; }
+  .alert-warning { background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.2); color:#92400e; }
+  .alert-info { background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.15); color:#4338ca; }
+
+  /* BADGES */
+  .badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px;
+    font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; }
+  .badge-success { background:rgba(16,185,129,0.12); color:#065f46; }
+  .badge-danger { background:rgba(239,68,68,0.12); color:#b91c1c; }
+  .badge-warning { background:rgba(245,158,11,0.12); color:#92400e; }
+  .badge-info { background:rgba(99,102,241,0.1); color:#4338ca; }
+  .badge-gray { background:var(--bg3); color:var(--text2); }
+
+  /* TABLE */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; padding:10px 14px; font-size:12px; font-weight:600; color:var(--text3);
+    text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--border); }
+  td { padding:12px 14px; border-bottom:1px solid var(--border); color:var(--text2); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:var(--bg3); }
+
+  /* KANBAN */
+  .kanban { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+  .kanban-col { background:var(--bg3); border-radius:var(--radius); padding:1rem; }
+  .kanban-col-title { font-size:13px; font-weight:600; color:var(--text2); margin-bottom:10px;
+    display:flex; align-items:center; gap:8px; }
+  .kanban-card { background:var(--bg2); border:1px solid var(--border); border-radius:8px;
+    padding:12px; margin-bottom:8px; cursor:pointer; transition:all 0.2s; }
+  .kanban-card:hover { box-shadow:var(--shadow); transform:translateY(-1px); }
+  .kanban-card-title { font-size:13px; font-weight:500; margin-bottom:6px; }
+  .kanban-card-meta { font-size:11px; color:var(--text3); display:flex; gap:8px; align-items:center; }
+
+  /* CHATBOT */
+  .chatbot-container { display:flex; flex-direction:column; height:600px; }
+  .chat-messages { flex:1; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:12px; }
+  .chat-msg { max-width:75%; }
+  .chat-msg.user { align-self:flex-end; }
+  .chat-msg.bot { align-self:flex-start; }
+  .chat-bubble { padding:12px 16px; border-radius:16px; font-size:14px; line-height:1.6; }
+  .chat-msg.user .chat-bubble { background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .chat-msg.bot .chat-bubble { background:var(--bg3); color:var(--text); border-bottom-left-radius:4px; }
+  .chat-input-row { display:flex; gap:8px; padding:1rem; border-top:1px solid var(--border); }
+  .chat-input-row input { flex:1; }
+
+  /* SECURITY SCORE RING */
+  .score-ring { position:relative; width:120px; height:120px; }
+  .score-ring svg { transform:rotate(-90deg); }
+  .score-ring .score-text { position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; }
+  .score-ring .score-num { font-size:28px; font-weight:700; }
+  .score-ring .score-label { font-size:11px; color:var(--text3); }
+
+  /* ACTIVITY TIMELINE */
+  .timeline { display:flex; flex-direction:column; gap:0; }
+  .timeline-item { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+  .timeline-item:last-child { border-bottom:none; }
+  .timeline-dot { width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0; }
+  .timeline-dot.green { background:var(--success); }
+  .timeline-dot.red { background:var(--danger); }
+  .timeline-dot.yellow { background:var(--warning); }
+  .timeline-dot.blue { background:var(--accent); }
+  .timeline-content { flex:1; }
+  .timeline-title { font-size:13px; font-weight:500; }
+  .timeline-time { font-size:11px; color:var(--text3); margin-top:2px; }
+
+  /* MFA STEPS */
+  .mfa-steps { display:flex; gap:0; margin-bottom:2rem; }
+  .mfa-step { flex:1; text-align:center; position:relative; }
+  .mfa-step:not(:last-child):after { content:''; position:absolute; top:16px; left:60%; width:80%; height:2px; background:var(--border); }
+  .mfa-step-dot { width:32px; height:32px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:13px; font-weight:600; margin:0 auto 6px;
+    border:2px solid var(--border); background:var(--bg2); color:var(--text3); }
+  .mfa-step.done .mfa-step-dot { background:var(--success); border-color:var(--success); color:#fff; }
+  .mfa-step.active .mfa-step-dot { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .mfa-step-label { font-size:11px; color:var(--text3); }
+
+  /* PROGRESS */
+  .progress { height:6px; background:var(--bg3); border-radius:3px; overflow:hidden; }
+  .progress-bar { height:100%; border-radius:3px; background:var(--accent); transition:width 0.5s; }
+  .progress-bar.success { background:var(--success); }
+  .progress-bar.danger { background:var(--danger); }
+  .progress-bar.warning { background:var(--warning); }
+
+  /* THREAT MAP */
+  .threat-grid { display:grid; grid-template-columns:repeat(20,1fr); gap:3px; padding:1rem; }
+  .threat-cell { aspect-ratio:1; border-radius:2px; background:var(--bg3); transition:background 0.3s; cursor:pointer; }
+  .threat-cell.low { background:rgba(16,185,129,0.25); }
+  .threat-cell.med { background:rgba(245,158,11,0.35); }
+  .threat-cell.high { background:rgba(239,68,68,0.45); }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:2rem; right:2rem; z-index:9999;
+    background:var(--text); color:#fff; padding:12px 20px; border-radius:10px;
+    font-size:14px; display:none; animation:slideUp 0.3s ease; }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+
+  /* OTP INPUT */
+  .otp-inputs { display:flex; gap:10px; justify-content:center; margin:1.5rem 0; }
+  .otp-input { width:52px; height:60px; text-align:center; font-size:24px; font-weight:600;
+    border:2px solid var(--border); border-radius:10px; background:var(--bg2); color:var(--text); outline:none; }
+  .otp-input:focus { border-color:var(--accent); }
+
+  /* FACE SCAN */
+  .face-scan { width:200px; height:200px; border-radius:50%; border:3px solid var(--accent);
+    margin:1.5rem auto; display:flex; align-items:center; justify-content:center;
+    background:var(--bg3); font-size:60px; position:relative; overflow:hidden; }
+  .face-scan-line { position:absolute; width:100%; height:2px; background:rgba(99,102,241,0.5);
+    animation:scanLine 2s linear infinite; }
+  @keyframes scanLine { 0%{top:0} 100%{top:100%} }
+  .face-scan.verified { border-color:var(--success); }
+  .face-scan.verified .face-scan-line { display:none; }
+
+  /* ANIMATED GRADIENT HEADER */
+  .page-header { margin-bottom:2rem; }
+  .page-header h2 { font-size:1.6rem; font-weight:700; }
+  .page-header p { font-size:14px; color:var(--text2); margin-top:4px; }
+
+  /* RISK GAUGE */
+  .risk-gauge-wrap { text-align:center; padding:1rem 0; }
+
+  /* SPRINT CARD */
+  .sprint-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+  .sprint-dates { font-size:12px; color:var(--text3); }
+
+  /* MODAL OVERLAY */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200;
+    display:flex; align-items:center; justify-content:center; display:none; }
+  .modal { background:var(--bg2); border-radius:var(--radius-lg); padding:2rem;
+    max-width:500px; width:90%; box-shadow:var(--shadow-lg); }
+  .modal-title { font-size:18px; font-weight:600; margin-bottom:1rem; }
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:1.5rem; }
+
+  /* SECTION */
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+
+  /* LANDING FEATURES */
+  .features-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; padding:4rem 2rem; max-width:1200px; margin:0 auto; }
+  .feature-card { background:var(--glass); backdrop-filter:blur(12px); border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg); padding:1.75rem; box-shadow:var(--shadow); }
+  .feature-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center;
+    justify-content:center; font-size:24px; margin-bottom:1rem; }
+  .feature-title { font-size:16px; font-weight:600; margin-bottom:8px; }
+  .feature-desc { font-size:14px; color:var(--text2); line-height:1.6; }
+
+  /* NO SIDEBAR PAGES */
+  .no-sidebar .main { margin-left:0; }
+  .no-sidebar .sidebar { display:none; }
+
+  /* VAULT */
+  .vault-item { display:flex; align-items:center; gap:12px; padding:14px;
+    border:1px solid var(--border); border-radius:10px; background:var(--bg2); margin-bottom:8px; cursor:pointer; transition:all 0.2s; }
+  .vault-item:hover { border-color:var(--accent); box-shadow:var(--shadow); }
+  .vault-icon { width:40px; height:40px; border-radius:8px; background:rgba(99,102,241,0.1);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+
+  /* ATTACK SIM */
+  .sim-terminal { background:#0f172a; border-radius:10px; padding:1rem; font-family:monospace;
+    font-size:13px; color:#e2e8f0; height:280px; overflow-y:auto; }
+  .sim-terminal .cmd { color:#6ee7b7; }
+  .sim-terminal .warn { color:#fcd34d; }
+  .sim-terminal .err { color:#fca5a5; }
+  .sim-terminal .ok { color:#a7f3d0; }
+
+  /* PULSE DOT */
+  .pulse-dot { width:8px; height:8px; border-radius:50%; background:var(--success);
+    animation:pulse 2s infinite; display:inline-block; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  /* CHARTS (CSS only) */
+  .bar-chart { display:flex; align-items:flex-end; gap:8px; height:120px; padding-top:1rem; }
+  .bar { flex:1; background:linear-gradient(to top,#6366f1,#8b5cf6); border-radius:4px 4px 0 0;
+    transition:height 0.5s; min-width:20px; cursor:pointer; }
+  .bar:hover { opacity:0.8; }
+  .bar-labels { display:flex; gap:8px; margin-top:6px; }
+  .bar-label { flex:1; text-align:center; font-size:11px; color:var(--text3); }
+
+  /* SPARKLINE */
+  .sparkline { width:100%; height:40px; }
+
+  .separator { height:1px; background:var(--border); margin:1.5rem 0; }
+
+  @media(max-width:900px) {
+    .sidebar { transform:translateX(-100%); }
+    .main { margin-left:0; }
+    .card-grid-4, .card-grid-3, .card-grid-2 { grid-template-columns:1fr; }
+    .kanban { grid-template-columns:1fr 1fr; }
+    .features-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<div id="toast"></div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-brand">
+    <div class="icon">🛡</div>
+    SecureSphere
+  </div>
+  <div class="nav-links" id="nav-links">
+    <button class="nav-btn" onclick="showPage('login')">Sign In</button>
+    <button class="nav-btn primary" onclick="showPage('org-register')">Register Organization</button>
+  </div>
+</nav>
+
+<div class="app layout" id="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar" style="display:none">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Main</div>
+    <div class="sidebar-item active" onclick="showDashPage('dashboard')">
+      <span class="si-icon">📊</span> Dashboard
+    </div>
+    <div class="sidebar-item" onclick="showDashPage('projects')">
+      <span class="si-icon">📋</span> Projects
+    </div>
+    <div class="sidebar-item" onclick="showDashPage('kanban')">
+      <span class="si-icon">🗂</span> Kanban Board
+    </div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Security</div>
+    <div class="sidebar-item" onclick="showDashPage('security')">
+      <span class="si-icon">🔒</span> Security Dashboard
+    </div>
+    <div class="sidebar-item" onclick="showDashPage('vault')">
+      <span class="si-icon">🗄</span> Data Vault
+    </div>
+    <div class="sidebar-item" onclick="showDashPage('attack-sim')">
+      <span class="si-icon">⚔️</span> Attack Simulator
+    </div>
+    <div class="sidebar-item" onclick="showDashPage('alerts')">
+      <span class="si-icon">🔔</span> Alerts
+      <span class="sidebar-badge" id="alert-badge">3</span>
+    </div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Analytics</div>
+    <div class="sidebar-item" onclick="showDashPage('activity')">
+      <span class="si-icon">📈</span> Activity Logs
+    </div>
+    <div class="sidebar-item" onclick="showDashPage('employees')">
+      <span class="si-icon">👥</span> Employees
+    </div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Tools</div>
+    <div class="sidebar-item" onclick="showDashPage('chatbot')">
+      <span class="si-icon">🤖</span> SecureBot AI
+    </div>
+  </div>
+  <div class="separator"></div>
+  <div class="sidebar-item" onclick="logout()">
+    <span class="si-icon">🚪</span> Logout
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main" id="main-content">
+
+  <!-- LANDING -->
+  <div class="page active" id="page-landing">
+    <div class="hero">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          Enterprise-Grade Security Platform
+        </div>
+        <h1>AI-Driven Cybersecurity &amp; Project Management</h1>
+        <p>SecureSphere combines zero-trust security architecture, AI threat detection, and agile project management into one unified enterprise platform. Multi-tenant, multi-role, and production-ready.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="showPage('org-register')">🏢 Register Organization</button>
+          <button class="btn btn-outline" onclick="showPage('login')">🔑 Sign In</button>
+          <button class="btn btn-outline" onclick="showPage('join-org')">👤 Join Organization</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(99,102,241,0.1)">🔐</div>
+        <div class="feature-title">Zero Trust Authentication</div>
+        <div class="feature-desc">Multi-factor authentication with face recognition, TOTP, SMS OTP, and email verification. Every request verified end-to-end.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(16,185,129,0.1)">🤖</div>
+        <div class="feature-title">AI Threat Detection</div>
+        <div class="feature-desc">Real-time detection of brute force attacks, SQL injection attempts, unusual behavior patterns, and data exfiltration via ML models.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(245,158,11,0.1)">📊</div>
+        <div class="feature-title">Scrum Project Management</div>
+        <div class="feature-desc">Sprint planning, Kanban boards, task assignment, meeting scheduler, and productivity analytics — all in one place.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(139,92,246,0.1)">🏢</div>
+        <div class="feature-title">Multi-Tenant Architecture</div>
+        <div class="feature-desc">Strict organization isolation. Each org gets a unique code, isolated database namespace, and role-based access control.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(239,68,68,0.1)">🔒</div>
+        <div class="feature-title">AES-256 Data Vault</div>
+        <div class="feature-desc">All sensitive data encrypted before storage. Key management system with automatic rotation. File integrity via SHA-256.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(99,102,241,0.1)">💬</div>
+        <div class="feature-title">SecureBot AI</div>
+        <div class="feature-desc">Integrated AI chatbot powered by Claude API for encryption assistance, threat analysis, and security recommendations.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORG REGISTER -->
+  <div class="page" id="page-org-register">
+    <div class="auth-container">
+      <div class="auth-card" style="max-width:540px">
+        <div class="auth-title">Register Your Organization</div>
+        <div class="auth-subtitle">Create your secure enterprise workspace. You'll become the admin.</div>
+        <div class="form-group">
+          <label class="form-label">Organization Name *</label>
+          <input class="form-input" type="text" id="org-name" placeholder="Acme Corporation" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Organization Type *</label>
+          <select class="form-select" id="org-type">
+            <option value="">Select type...</option>
+            <option>Company</option>
+            <option>School</option>
+            <option>NGO</option>
+            <option>Business</option>
+            <option>Healthcare</option>
+          </select>
+        </div>
+        <div class="card-grid card-grid-2" style="margin-bottom:1.25rem">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Admin Name *</label>
+            <input class="form-input" type="text" id="admin-name" placeholder="Jane Smith" />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Admin Email *</label>
+            <input class="form-input" type="email" id="admin-email" placeholder="admin@company.com" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password *</label>
+          <input class="form-input" type="password" id="reg-password" placeholder="Min 8 chars, upper, lower, number, special" oninput="updatePasswordStrength(this.value)" />
+          <div class="pw-strength">
+            <div class="pw-bars">
+              <div class="pw-bar" id="bar1"></div>
+              <div class="pw-bar" id="bar2"></div>
+              <div class="pw-bar" id="bar3"></div>
+              <div class="pw-bar" id="bar4"></div>
+            </div>
+            <div class="pw-text" id="pw-text">Enter password</div>
+          </div>
+        </div>
+        <div id="reg-alert"></div>
+        <button class="btn btn-primary" style="width:100%" onclick="registerOrg()">🏢 Register Organization</button>
+        <div style="text-align:center;margin-top:1rem;font-size:13px;color:var(--text3)">
+          Already registered? <a href="#" onclick="showPage('login')" style="color:var(--accent)">Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOIN ORG -->
+  <div class="page" id="page-join-org">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div class="auth-title">Join Organization</div>
+        <div class="auth-subtitle">Enter your organization code to request access.</div>
+        <div id="join-step-1">
+          <div class="form-group">
+            <label class="form-label">Organization Code *</label>
+            <input class="form-input" type="text" id="join-org-code" placeholder="e.g. ORG-A8B3X" />
+          </div>
+          <div class="card-grid card-grid-2" style="margin-bottom:1.25rem">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Full Name *</label>
+              <input class="form-input" type="text" id="join-name" placeholder="John Doe" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Email *</label>
+              <input class="form-input" type="email" id="join-email" placeholder="you@company.com" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number *</label>
+            <input class="form-input" type="tel" id="join-phone" placeholder="+91 98765 43210" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Role / Employee Type *</label>
+            <select class="form-select" id="join-role">
+              <option value="">Select role...</option>
+              <option>Manager</option><option>Developer</option><option>Analyst</option>
+              <option>Teacher</option><option>Student</option><option>Coordinator</option>
+              <option>Volunteer</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="sendJoinOTP()">📧 Send Verification OTP</button>
+        </div>
+        <div id="join-step-2" style="display:none">
+          <div class="alert alert-info">OTP sent to your email address. Check your inbox.</div>
+          <div class="otp-inputs">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,1)">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,2)">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,3)">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,4)">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,5)">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,6)">
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="verifyJoinOTP()">✅ Verify OTP</button>
+        </div>
+        <div id="join-step-3" style="display:none">
+          <div class="alert alert-success">✅ Email verified! Set your password to complete registration.</div>
+          <div class="form-group">
+            <label class="form-label">Create Password *</label>
+            <input class="form-input" type="password" id="join-pw" placeholder="Strong password" oninput="updatePasswordStrength(this.value,'j')" />
+            <div class="pw-strength">
+              <div class="pw-bars">
+                <div class="pw-bar" id="jbar1"></div>
+                <div class="pw-bar" id="jbar2"></div>
+                <div class="pw-bar" id="jbar3"></div>
+                <div class="pw-bar" id="jbar4"></div>
+              </div>
+              <div class="pw-text" id="jpw-text">Enter password</div>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="completeJoin()">🚀 Complete Registration</button>
+        </div>
+        <div style="text-align:center;margin-top:1rem;font-size:13px;color:var(--text3)">
+          <a href="#" onclick="showPage('login')" style="color:var(--accent)">Back to Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="page" id="page-login">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div class="auth-title">Sign In to SecureSphere</div>
+        <div class="auth-subtitle">Enter your organization and credentials.</div>
+        <div class="form-group">
+          <label class="form-label">Organization Name or Code</label>
+          <input class="form-input" type="text" id="login-org" placeholder="Acme Corp or ORG-A8B3X" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" id="login-email" placeholder="you@company.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" id="login-pw" placeholder="Your password" />
+        </div>
+        <div id="login-alert"></div>
+        <button class="btn btn-primary" style="width:100%" onclick="doLogin()">🔑 Sign In</button>
+        <div style="text-align:center;margin-top:1rem;font-size:13px;color:var(--text3)">
+          New user? <a href="#" onclick="showPage('join-org')" style="color:var(--accent)">Join Organization</a> &nbsp;·&nbsp;
+          <a href="#" onclick="showPage('org-register')" style="color:var(--accent)">Register Org</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MFA PAGE -->
+  <div class="page" id="page-mfa">
+    <div class="auth-container">
+      <div class="auth-card" style="max-width:480px">
+        <div class="auth-title">Multi-Factor Authentication</div>
+        <div class="auth-subtitle">Complete both steps to access SecureSphere.</div>
+        <div class="mfa-steps">
+          <div class="mfa-step active" id="mfa-s1">
+            <div class="mfa-step-dot">1</div>
+            <div class="mfa-step-label">Face Scan</div>
+          </div>
+          <div class="mfa-step" id="mfa-s2">
+            <div class="mfa-step-dot">2</div>
+            <div class="mfa-step-label">OTP</div>
+          </div>
+          <div class="mfa-step" id="mfa-s3">
+            <div class="mfa-step-dot">✓</div>
+            <div class="mfa-step-label">Access</div>
+          </div>
+        </div>
+
+        <div id="mfa-face-step">
+          <div class="face-scan" id="face-scan">👤
+            <div class="face-scan-line"></div>
+          </div>
+          <p style="text-align:center;font-size:14px;color:var(--text2);margin-bottom:1rem">Position your face in the frame. Using WebAuthn / Face API.</p>
+          <div id="face-status"></div>
+          <button class="btn btn-primary" style="width:100%" onclick="simulateFaceScan()">📷 Start Face Recognition</button>
+        </div>
+
+        <div id="mfa-otp-step" style="display:none">
+          <div class="tabs">
+            <div class="tab active" onclick="selectOTPMethod('email',this)">📧 Email</div>
+            <div class="tab" onclick="selectOTPMethod('sms',this)">📱 SMS</div>
+            <div class="tab" onclick="selectOTPMethod('totp',this)">🔑 Authenticator</div>
+          </div>
+          <div id="otp-method-info" class="alert alert-info" style="margin-bottom:1rem">
+            OTP will be sent to your registered email via SendGrid.
+          </div>
+          <div class="otp-inputs">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,'m1')">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,'m2')">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,'m3')">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,'m4')">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,'m5')">
+            <input class="otp-input" type="text" maxlength="1" oninput="otpNext(this,'m6')">
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="verifyMFAOTP()">✅ Verify &amp; Enter SecureSphere</button>
+          <div style="text-align:center;margin-top:10px;font-size:13px">
+            <a href="#" style="color:var(--accent)" onclick="sendMFAOTP()">Resend OTP</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page" id="page-dashboard">
+    <div class="page-header">
+      <h2>Welcome back, <span id="user-name-display">Admin</span> 👋</h2>
+      <p>Here's what's happening in your organization today.</p>
+    </div>
+
+    <div class="card-grid card-grid-4" style="margin-bottom:1.5rem">
+      <div class="metric">
+        <div class="metric-label">Active Users</div>
+        <div class="metric-value">47</div>
+        <div class="metric-delta">↑ 3 this week</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Open Tasks</div>
+        <div class="metric-value">124</div>
+        <div class="metric-delta">↓ 12 completed</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Security Score</div>
+        <div class="metric-value" style="color:var(--success)">87</div>
+        <div class="metric-delta">↑ 4 pts this week</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Threats Blocked</div>
+        <div class="metric-value" style="color:var(--danger)">23</div>
+        <div class="metric-delta down">↑ 5 new today</div>
+      </div>
+    </div>
+
+    <div class="card-grid card-grid-2" style="margin-bottom:1.5rem">
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title">Weekly Activity</div>
+          <span class="badge badge-info">Live</span>
+        </div>
+        <div class="bar-chart" id="activity-bars">
+          <div class="bar" style="height:60%" title="Mon: 48 logins"></div>
+          <div class="bar" style="height:80%" title="Tue: 64 logins"></div>
+          <div class="bar" style="height:55%" title="Wed: 44 logins"></div>
+          <div class="bar" style="height:90%" title="Thu: 72 logins"></div>
+          <div class="bar" style="height:70%" title="Fri: 56 logins"></div>
+          <div class="bar" style="height:35%" title="Sat: 28 logins"></div>
+          <div class="bar" style="height:25%" title="Sun: 20 logins"></div>
+        </div>
+        <div class="bar-labels">
+          <span class="bar-label">Mon</span><span class="bar-label">Tue</span>
+          <span class="bar-label">Wed</span><span class="bar-label">Thu</span>
+          <span class="bar-label">Fri</span><span class="bar-label">Sat</span>
+          <span class="bar-label">Sun</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent Alerts</div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot red"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Brute force attempt detected – 192.168.1.44</div>
+              <div class="timeline-time">2 min ago · HIGH severity</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot yellow"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Unusual login location – user@company.com</div>
+              <div class="timeline-time">18 min ago · MEDIUM</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot blue"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">File integrity check failed – report.pdf</div>
+              <div class="timeline-time">1 hr ago · LOW</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot green"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">MFA enabled for 3 new users</div>
+              <div class="timeline-time">2 hr ago · INFO</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-grid card-grid-3">
+      <div class="card">
+        <div class="card-title">Security Score</div>
+        <div class="risk-gauge-wrap">
+          <svg width="160" height="100" viewBox="0 0 160 100">
+            <path d="M 20 90 A 60 60 0 0 1 140 90" fill="none" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round"/>
+            <path d="M 20 90 A 60 60 0 0 1 140 90" fill="none" stroke="url(#scoreGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="30"/>
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ef4444"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+            </defs>
+            <text x="80" y="85" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">87</text>
+          </svg>
+          <div style="font-size:13px;color:var(--text3);text-align:center">Good Security Posture</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Sprint Progress</div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span>Sprint 4</span><span style="color:var(--text3)">72%</span>
+          </div>
+          <div class="progress"><div class="progress-bar" style="width:72%"></div></div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span>Tasks Done</span><span style="color:var(--text3)">18/25</span>
+          </div>
+          <div class="progress"><div class="progress-bar success" style="width:72%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span>Bugs</span><span style="color:var(--text3)">3/10</span>
+          </div>
+          <div class="progress"><div class="progress-bar warning" style="width:30%"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">User Risk Scores</div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot yellow"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">alex.dev@company.com</div>
+              <div style="font-size:11px;color:var(--warning)">Risk: 74/100 — Medium</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot green"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">sarah.mgr@company.com</div>
+              <div style="font-size:11px;color:var(--success)">Risk: 12/100 — Low</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot red"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">john.analyst@company.com</div>
+              <div style="font-size:11px;color:var(--danger)">Risk: 92/100 — HIGH</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="page" id="page-projects">
+    <div class="page-header">
+      <h2>Projects</h2>
+      <p>Manage all organization projects with sprint tracking.</p>
+    </div>
+    <div class="section-header">
+      <div></div>
+      <button class="btn btn-primary btn-sm" onclick="showToast('Create Project modal would open here')">+ New Project</button>
+    </div>
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="sprint-header">
+        <div>
+          <div style="font-size:15px;font-weight:600">🚀 Sprint 4 — SecureSphere v2.1</div>
+          <div class="sprint-dates">Oct 14 – Oct 28, 2024 · 14 days remaining</div>
+        </div>
+        <span class="badge badge-success">Active</span>
+      </div>
+      <div class="progress" style="margin-bottom:8px"><div class="progress-bar" style="width:72%"></div></div>
+      <div style="font-size:13px;color:var(--text3)">18 of 25 tasks completed · 3 in review · 4 to do</div>
+    </div>
+    <div class="card">
+      <div class="card-title">All Projects</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Project</th><th>Status</th><th>Progress</th><th>Members</th><th>Deadline</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SecureSphere Core</strong></td>
+              <td><span class="badge badge-success">Active</span></td>
+              <td><div class="progress" style="width:120px"><div class="progress-bar" style="width:72%"></div></div></td>
+              <td>8</td><td>Nov 1, 2024</td>
+              <td><button class="btn btn-outline btn-sm" onclick="showToast('Opening project...')">View</button></td>
+            </tr>
+            <tr>
+              <td><strong>Threat Detection ML</strong></td>
+              <td><span class="badge badge-warning">In Progress</span></td>
+              <td><div class="progress" style="width:120px"><div class="progress-bar warning" style="width:45%"></div></div></td>
+              <td>5</td><td>Nov 15, 2024</td>
+              <td><button class="btn btn-outline btn-sm" onclick="showToast('Opening project...')">View</button></td>
+            </tr>
+            <tr>
+              <td><strong>Mobile App</strong></td>
+              <td><span class="badge badge-gray">Planning</span></td>
+              <td><div class="progress" style="width:120px"><div class="progress-bar" style="width:15%"></div></div></td>
+              <td>4</td><td>Dec 10, 2024</td>
+              <td><button class="btn btn-outline btn-sm" onclick="showToast('Opening project...')">View</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- KANBAN -->
+  <div class="page" id="page-kanban">
+    <div class="page-header">
+      <h2>Kanban Board</h2>
+      <p>Sprint 4 — Drag tasks between columns to update status.</p>
+    </div>
+    <div class="kanban">
+      <div class="kanban-col">
+        <div class="kanban-col-title"><span style="background:#94a3b8;width:8px;height:8px;border-radius:50%;display:inline-block"></span> Backlog (4)</div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">Implement honeypot file system</div>
+          <div class="kanban-card-meta"><span class="badge badge-info">Security</span><span>Dev</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">Key rotation scheduler</div>
+          <div class="kanban-card-meta"><span class="badge badge-warning">Crypto</span><span>Backend</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">Export audit reports PDF</div>
+          <div class="kanban-card-meta"><span class="badge badge-gray">Feature</span><span>Frontend</span></div>
+        </div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-title"><span style="background:#6366f1;width:8px;height:8px;border-radius:50%;display:inline-block"></span> In Progress (3)</div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">Face recognition API integration</div>
+          <div class="kanban-card-meta"><span class="badge badge-danger">MFA</span><span>Alex</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">WebSocket real-time alerts</div>
+          <div class="kanban-card-meta"><span class="badge badge-info">Realtime</span><span>Sarah</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">AES-256 data vault UI</div>
+          <div class="kanban-card-meta"><span class="badge badge-warning">Vault</span><span>Mike</span></div>
+        </div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-title"><span style="background:#f59e0b;width:8px;height:8px;border-radius:50%;display:inline-block"></span> In Review (2)</div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">RBAC middleware tests</div>
+          <div class="kanban-card-meta"><span class="badge badge-success">Done</span><span>QA</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">SQL injection detection rules</div>
+          <div class="kanban-card-meta"><span class="badge badge-danger">Threat</span><span>Dev</span></div>
+        </div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-title"><span style="background:#10b981;width:8px;height:8px;border-radius:50%;display:inline-block"></span> Done (18)</div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">JWT + OAuth2 auth flow</div>
+          <div class="kanban-card-meta"><span class="badge badge-success">Auth</span><span>Alex</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">Multi-tenant DB schema</div>
+          <div class="kanban-card-meta"><span class="badge badge-success">DB</span><span>Sarah</span></div>
+        </div>
+        <div class="kanban-card">
+          <div class="kanban-card-title">OTP email integration</div>
+          <div class="kanban-card-meta"><span class="badge badge-success">Auth</span><span>Mike</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECURITY DASHBOARD -->
+  <div class="page" id="page-security">
+    <div class="page-header">
+      <h2>Security Dashboard</h2>
+      <p>Real-time threat monitoring and security analytics.</p>
+    </div>
+    <div class="card-grid card-grid-4" style="margin-bottom:1.5rem">
+      <div class="metric">
+        <div class="metric-label">Threat Score</div>
+        <div class="metric-value" style="color:var(--warning)">42</div>
+        <div class="metric-delta down">↑ Medium Risk</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Brute Force Attempts</div>
+        <div class="metric-value" style="color:var(--danger)">18</div>
+        <div class="metric-delta down">Last 24h</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">SQLi Attempts</div>
+        <div class="metric-value" style="color:var(--danger)">5</div>
+        <div class="metric-delta down">Blocked</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Zero Trust Checks</div>
+        <div class="metric-value" style="color:var(--success)">1,247</div>
+        <div class="metric-delta">Today</div>
+      </div>
+    </div>
+    <div class="card-grid card-grid-2" style="margin-bottom:1.5rem">
+      <div class="card">
+        <div class="card-title">Threat Heatmap</div>
+        <div class="threat-grid" id="threat-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Active Threats</div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot red"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Brute force — 192.168.1.44 (23 attempts)</div>
+              <div class="timeline-time">IP blocked · Rate limit triggered · CRITICAL</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot red"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">SQL injection in /api/users?id=1' OR 1=1</div>
+              <div class="timeline-time">Request blocked · WAF rule #4421 · HIGH</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot yellow"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Unusual data access — 847MB in 5 mins</div>
+              <div class="timeline-time">Session flagged · Admin notified · MEDIUM</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot yellow"></div>
+            <div class="timeline-content">
+              <div class="timeline-title">Login from unknown country: RU</div>
+              <div class="timeline-time">MFA challenge sent · MEDIUM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Security Policies</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Policy</th><th>Status</th><th>Last Check</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>AES-256 Encryption at rest</td><td><span class="badge badge-success">Active</span></td><td>2 min ago</td><td><button class="btn btn-outline btn-sm">Configure</button></td></tr>
+            <tr><td>Zero Trust Architecture</td><td><span class="badge badge-success">Active</span></td><td>Live</td><td><button class="btn btn-outline btn-sm">Configure</button></td></tr>
+            <tr><td>Rate Limiting (100 req/min)</td><td><span class="badge badge-success">Active</span></td><td>Live</td><td><button class="btn btn-outline btn-sm">Configure</button></td></tr>
+            <tr><td>Honeypot Files</td><td><span class="badge badge-warning">1 Access</span></td><td>18 min ago</td><td><button class="btn btn-danger btn-sm">Investigate</button></td></tr>
+            <tr><td>SHA-256 File Integrity</td><td><span class="badge badge-danger">1 Fail</span></td><td>1 hr ago</td><td><button class="btn btn-danger btn-sm">Review</button></td></tr>
+            <tr><td>Key Rotation (30 days)</td><td><span class="badge badge-success">Active</span></td><td>8 days ago</td><td><button class="btn btn-outline btn-sm">Configure</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA VAULT -->
+  <div class="page" id="page-vault">
+    <div class="page-header">
+      <h2>🗄 Data Vault</h2>
+      <p>AES-256 encrypted file storage. Only authorized users can decrypt.</p>
+    </div>
+    <div class="card-grid card-grid-3" style="margin-bottom:1.5rem">
+      <div class="metric">
+        <div class="metric-label">Encrypted Files</div>
+        <div class="metric-value">84</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total Size</div>
+        <div class="metric-value">2.4 GB</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Encryption Key</div>
+        <div class="metric-value" style="font-size:14px">Rotated 8d ago</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <div class="card-title">Encrypted Files</div>
+        <button class="btn btn-primary btn-sm" onclick="showToast('Upload & encrypt file dialog would open')">🔒 Encrypt &amp; Upload</button>
+      </div>
+      <div class="vault-item">
+        <div class="vault-icon">📄</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">financial_report_Q3.pdf</div>
+          <div style="font-size:12px;color:var(--text3)">AES-256 · 2.4 MB · SHA-256: a3f2b1… · Uploaded 2h ago</div>
+        </div>
+        <span class="badge badge-success">Verified</span>
+        <button class="btn btn-outline btn-sm" onclick="showToast('Decrypting file...')">🔓 Decrypt</button>
+      </div>
+      <div class="vault-item">
+        <div class="vault-icon">🔑</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">employee_records.db</div>
+          <div style="font-size:12px;color:var(--text3)">AES-256 · 18.7 MB · SHA-256: f8c1d3… · Uploaded 1d ago</div>
+        </div>
+        <span class="badge badge-success">Verified</span>
+        <button class="btn btn-outline btn-sm" onclick="showToast('Decrypting file...')">🔓 Decrypt</button>
+      </div>
+      <div class="vault-item">
+        <div class="vault-icon">⚠️</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">report_honeypot.pdf</div>
+          <div style="font-size:12px;color:var(--danger)">HONEYPOT FILE — Accessed 18 min ago by unknown</div>
+        </div>
+        <span class="badge badge-danger">Alert!</span>
+        <button class="btn btn-danger btn-sm" onclick="showToast('Triggering security alert...')">🚨 Investigate</button>
+      </div>
+      <div class="vault-item">
+        <div class="vault-icon">📊</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">project_data_vault.json</div>
+          <div style="font-size:12px;color:var(--warning)">SHA-256 mismatch — File may have been tampered!</div>
+        </div>
+        <span class="badge badge-danger">Integrity Fail</span>
+        <button class="btn btn-danger btn-sm" onclick="showToast('Restoring from backup...')">🔄 Restore</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTACK SIMULATOR -->
+  <div class="page" id="page-attack-sim">
+    <div class="page-header">
+      <h2>⚔️ Attack Simulator</h2>
+      <p>Simulate attacks to test your defenses. All simulations are sandboxed.</p>
+    </div>
+    <div class="card-grid card-grid-2">
+      <div class="card">
+        <div class="card-title">SQL Injection Simulation</div>
+        <div class="form-group">
+          <label class="form-label">Injection Payload</label>
+          <input class="form-input" type="text" id="sql-payload" value="' OR 1=1; DROP TABLE users; --" />
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="runSQLSim()" style="margin-bottom:1rem">▶ Run Simulation</button>
+        <div class="sim-terminal" id="sql-terminal">
+          <div>SecureSphere Attack Simulator v1.0</div>
+          <div>Sandboxed environment — no real data affected</div>
+          <div style="color:#94a3b8">Awaiting simulation...</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Brute Force Simulation</div>
+        <div class="form-group">
+          <label class="form-label">Target Account</label>
+          <input class="form-input" type="text" id="bf-target" value="admin@company.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Attack Rate (req/sec)</label>
+          <input class="form-input" type="number" id="bf-rate" value="10" min="1" max="100" />
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="runBFSim()" style="margin-bottom:1rem">▶ Run Simulation</button>
+        <div class="sim-terminal" id="bf-terminal">
+          <div>Brute Force Simulator</div>
+          <div style="color:#94a3b8">Awaiting simulation...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="page" id="page-alerts">
+    <div class="page-header">
+      <h2>🔔 Alerts</h2>
+      <p>Real-time security and system alerts via WebSocket.</p>
+    </div>
+    <div class="section-header">
+      <div style="display:flex;gap:8px">
+        <span class="badge badge-danger">3 Critical</span>
+        <span class="badge badge-warning">7 Warning</span>
+        <span class="badge badge-info">12 Info</span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="showToast('All alerts marked as read')">Mark All Read</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Severity</th><th>Message</th><th>Source</th><th>Time</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-danger">Critical</span></td>
+              <td>Brute force attack — 192.168.1.44 (23 attempts/min)</td>
+              <td>Auth Service</td><td>2 min ago</td>
+              <td><button class="btn btn-danger btn-sm" onclick="showToast('IP blocked!')">Block IP</button></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-danger">Critical</span></td>
+              <td>SQL injection attempt in /api/users endpoint</td>
+              <td>WAF</td><td>12 min ago</td>
+              <td><button class="btn btn-outline btn-sm">Review</button></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-danger">Critical</span></td>
+              <td>Honeypot file accessed: report_honeypot.pdf</td>
+              <td>Vault</td><td>18 min ago</td>
+              <td><button class="btn btn-outline btn-sm">Trace</button></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-warning">Warning</span></td>
+              <td>Login from new device/location for sarah@company.com</td>
+              <td>Auth Service</td><td>45 min ago</td>
+              <td><button class="btn btn-outline btn-sm">Review</button></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-warning">Warning</span></td>
+              <td>File integrity check failed: project_data_vault.json</td>
+              <td>Vault</td><td>1h ago</td>
+              <td><button class="btn btn-outline btn-sm">Restore</button></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-info">Info</span></td>
+              <td>Key rotation completed successfully</td>
+              <td>KMS</td><td>8d ago</td>
+              <td><button class="btn btn-outline btn-sm">Details</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY LOGS -->
+  <div class="page" id="page-activity">
+    <div class="page-header">
+      <h2>📈 Activity Logs</h2>
+      <p>Immutable audit trail of all user actions.</p>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <div style="display:flex;gap:8px">
+          <input class="form-input" type="text" placeholder="Search logs..." style="width:220px" />
+          <select class="form-select" style="width:150px">
+            <option>All Events</option>
+            <option>Login</option>
+            <option>File Access</option>
+            <option>Security</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="showToast('Exporting logs as CSV...')">📥 Export</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Action</th><th>Resource</th><th>IP</th><th>Status</th><th>Timestamp</th></tr></thead>
+          <tbody id="activity-table-body">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMPLOYEES -->
+  <div class="page" id="page-employees">
+    <div class="page-header">
+      <h2>👥 Employee Tracking</h2>
+      <p>Monitor productivity, security compliance, and activity.</p>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Employee</th><th>Role</th><th>Last Login</th><th>Tasks Done</th><th>Productivity</th><th>Risk Score</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Alex Johnson</strong><br><small style="color:var(--text3)">alex.dev@company.com</small></td>
+              <td>Developer</td><td>10 min ago</td><td>47/52</td>
+              <td><div class="progress" style="width:100px"><div class="progress-bar success" style="width:90%"></div></div></td>
+              <td><span class="badge badge-success">12</span></td>
+              <td><span class="badge badge-success">Active</span></td>
+            </tr>
+            <tr>
+              <td><strong>Sarah Miller</strong><br><small style="color:var(--text3)">sarah.mgr@company.com</small></td>
+              <td>Manager</td><td>1h ago</td><td>23/25</td>
+              <td><div class="progress" style="width:100px"><div class="progress-bar" style="width:92%"></div></div></td>
+              <td><span class="badge badge-success">8</span></td>
+              <td><span class="badge badge-success">Active</span></td>
+            </tr>
+            <tr>
+              <td><strong>John Analyst</strong><br><small style="color:var(--text3)">john.analyst@company.com</small></td>
+              <td>Analyst</td><td>2d ago</td><td>5/20</td>
+              <td><div class="progress" style="width:100px"><div class="progress-bar danger" style="width:25%"></div></div></td>
+              <td><span class="badge badge-danger">92</span></td>
+              <td><span class="badge badge-warning">Flagged</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHATBOT -->
+  <div class="page" id="page-chatbot">
+    <div class="page-header">
+      <h2>🤖 SecureBot AI</h2>
+      <p>AI-powered security assistant. Powered by Claude API.</p>
+    </div>
+    <div class="card chatbot-container">
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-msg bot">
+          <div class="chat-bubble">
+            👋 Hello! I'm SecureBot, your AI security assistant powered by Claude. I can help you:<br><br>
+            • Encrypt/decrypt data (AES-256, RSA)<br>
+            • Analyze security threats<br>
+            • Suggest encryption methods<br>
+            • Answer cybersecurity questions<br><br>
+            What can I help you with today?
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="form-input" type="text" id="chat-input" placeholder="Ask SecureBot anything about security..." onkeydown="if(event.key==='Enter')sendChat()" />
+        <button class="btn btn-primary" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- ORG CODE MODAL -->
+<div class="modal-overlay" id="org-success-modal">
+  <div class="modal">
+    <div class="modal-title">🎉 Organization Registered!</div>
+    <div class="alert alert-success">Your organization has been created successfully.</div>
+    <div style="background:var(--bg3);border-radius:10px;padding:1rem;text-align:center;margin:1rem 0">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:6px">YOUR ORGANIZATION CODE</div>
+      <div id="generated-org-code" style="font-size:28px;font-weight:700;color:var(--accent);letter-spacing:0.1em">ORG-A8B3X</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:6px">Share this code with your employees</div>
+    </div>
+    <p style="font-size:14px;color:var(--text2)">A confirmation email has been sent to your admin email via SendGrid. Your employees can now join using this code.</p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeModal();showPage('login')">Go to Login →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── THREE.JS CYBER GRID BACKGROUND ────────────────────────────────────────
+(function(){
+  const canvas = document.getElementById('canvas-bg');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 8, 20);
+  camera.lookAt(0, 0, 0);
+  const grid = new THREE.GridHelper(80, 40, 0x6366f1, 0x6366f1);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.25;
+  scene.add(grid);
+  const geo = new THREE.BufferGeometry();
+  const pts = [];
+  for(let i=0;i<300;i++){
+    pts.push((Math.random()-0.5)*80,(Math.random()-0.5)*40,(Math.random()-0.5)*80);
+  }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts,3));
+  const dotMat = new THREE.PointsMaterial({color:0x8b5cf6,size:0.3,transparent:true,opacity:0.6});
+  scene.add(new THREE.Points(geo,dotMat));
+  let t=0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t+=0.003;
+    grid.rotation.y = t*0.1;
+    camera.position.x = Math.sin(t)*3;
+    camera.position.y = 8 + Math.sin(t*0.5)*1.5;
+    camera.lookAt(0,0,0);
+    renderer.render(scene,camera);
+  }
+  animate();
+  window.addEventListener('resize',()=>{
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+})();
+
+// ─── WEB AUDIO CLICK SOUND ─────────────────────────────────────────────────
+const ctx = new (window.AudioContext||window.webkitAudioContext)();
+function playClick(){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.frequency.value=800; g.gain.setValueAtTime(0.05,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.08);
+  o.start(); o.stop(ctx.currentTime+0.08);
+}
+document.addEventListener('click', ()=>{ try{playClick();}catch(e){} });
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let currentUser = null;
+let dashPage = 'dashboard';
+const DEMO_OTP = '123456';
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-'+name);
+  if(el) el.classList.add('active');
+  const hasSidebar = ['dashboard','projects','kanban','security','vault','attack-sim','alerts','activity','employees','chatbot'].includes(name);
+  document.getElementById('sidebar').style.display = hasSidebar ? 'flex' : 'none';
+  document.getElementById('sidebar').style.flexDirection = 'column';
+  document.querySelector('.main').style.marginLeft = hasSidebar ? '240px' : '0';
+  const authPages = ['login','org-register','join-org','mfa'];
+  document.getElementById('nav-links').style.display = authPages.includes(name)||hasSidebar ? (hasSidebar?'none':'flex') : 'flex';
+  if(hasSidebar) {
+    document.getElementById('nav-links').style.display = 'flex';
+    document.getElementById('nav-links').innerHTML = `
+      <span style="font-size:14px;color:var(--text2);padding:8px 12px">${currentUser?.name||'Admin'} · <span style="color:var(--text3)">${currentUser?.org||'Organization'}</span></span>
+      <button class="nav-btn" onclick="logout()">Logout</button>`;
+  } else {
+    document.getElementById('nav-links').innerHTML = `
+      <button class="nav-btn" onclick="showPage('login')">Sign In</button>
+      <button class="nav-btn primary" onclick="showPage('org-register')">Register Organization</button>`;
+  }
+  window.scrollTo(0,0);
+}
+
+function showDashPage(name) {
+  document.querySelectorAll('[id^="page-"]').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-'+name);
+  if(el) el.classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function logout() {
+  currentUser = null;
+  showPage('landing');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(()=>t.style.display='none', 3000);
+}
+
+function closeModal() {
+  document.querySelectorAll('.modal-overlay').forEach(m=>m.style.display='none');
+}
+
+// ─── PASSWORD STRENGTH ────────────────────────────────────────────────────
+function updatePasswordStrength(pw, prefix='') {
+  const p = prefix;
+  let score = 0;
+  if(pw.length>=8) score++;
+  if(/[A-Z]/.test(pw)) score++;
+  if(/[0-9]/.test(pw)) score++;
+  if(/[^A-Za-z0-9]/.test(pw)) score++;
+  const classes = ['','weak','medium','medium','strong'];
+  const labels = ['Enter password','Weak','Fair','Good','Strong 💪'];
+  for(let i=1;i<=4;i++){
+    const bar = document.getElementById(p+'bar'+i);
+    if(bar) bar.className = 'pw-bar ' + (i<=score ? classes[score] : '');
+  }
+  const txt = document.getElementById(p+'pw-text');
+  if(txt) txt.textContent = labels[score];
+}
+
+// ─── ORG REGISTER ─────────────────────────────────────────────────────────
+function registerOrg() {
+  const name = document.getElementById('org-name').value;
+  const type = document.getElementById('org-type').value;
+  const admin = document.getElementById('admin-name').value;
+  const email = document.getElementById('admin-email').value;
+  const pw = document.getElementById('reg-password').value;
+  const alert = document.getElementById('reg-alert');
+  if(!name||!type||!admin||!email||!pw) {
+    alert.innerHTML = '<div class="alert alert-danger">Please fill in all fields.</div>';
+    return;
+  }
+  if(pw.length<8||!/[A-Z]/.test(pw)||!/[0-9]/.test(pw)||!/[^A-Za-z0-9]/.test(pw)) {
+    alert.innerHTML = '<div class="alert alert-danger">Password must be 8+ chars with uppercase, number, and special character.</div>';
+    return;
+  }
+  alert.innerHTML = '<div class="alert alert-success">✅ Registering... sending confirmation email via SendGrid...</div>';
+  const orgCode = 'ORG-'+Math.random().toString(36).substr(2,5).toUpperCase();
+  document.getElementById('generated-org-code').textContent = orgCode;
+  setTimeout(()=>{
+    document.getElementById('org-success-modal').style.display = 'flex';
+  }, 1200);
+}
+
+// ─── JOIN OTP ─────────────────────────────────────────────────────────────
+function sendJoinOTP() {
+  const code = document.getElementById('join-org-code').value;
+  const email = document.getElementById('join-email').value;
+  if(!code||!email) { showToast('Please fill in all fields'); return; }
+  showToast('OTP sent to '+email+' via SendGrid');
+  document.getElementById('join-step-1').style.display='none';
+  document.getElementById('join-step-2').style.display='block';
+}
+
+function verifyJoinOTP() {
+  const inputs = document.querySelectorAll('#join-step-2 .otp-input');
+  const otp = Array.from(inputs).map(i=>i.value).join('');
+  if(otp === DEMO_OTP || otp.length===6) {
+    document.getElementById('join-step-2').style.display='none';
+    document.getElementById('join-step-3').style.display='block';
+  } else {
+    showToast('Invalid OTP. Try: 123456');
+  }
+}
+
+function completeJoin() {
+  const pw = document.getElementById('join-pw').value;
+  if(!pw||pw.length<8) { showToast('Password too weak'); return; }
+  showToast('✅ Registration complete! You can now sign in.');
+  setTimeout(()=>showPage('login'), 1500);
+}
+
+// ─── LOGIN ─────────────────────────────────────────────────────────────────
+function doLogin() {
+  const org = document.getElementById('login-org').value;
+  const email = document.getElementById('login-email').value;
+  const pw = document.getElementById('login-pw').value;
+  const alert = document.getElementById('login-alert');
+  if(!org||!email||!pw) {
+    alert.innerHTML = '<div class="alert alert-danger">All fields required.</div>';
+    return;
+  }
+  alert.innerHTML = '<div class="alert alert-info">Verifying credentials...</div>';
+  currentUser = { name: email.split('@')[0], email, org };
+  setTimeout(()=>{ showPage('mfa'); }, 800);
+}
+
+// ─── MFA ─────────────────────────────────────────────────────────────────
+function simulateFaceScan() {
+  const face = document.getElementById('face-scan');
+  const status = document.getElementById('face-status');
+  status.innerHTML = '<div class="alert alert-info">Scanning... connecting to Face Recognition API...</div>';
+  setTimeout(()=>{
+    face.classList.add('verified');
+    face.innerHTML = '✅';
+    status.innerHTML = '<div class="alert alert-success">✅ Face verified via WebAuthn!</div>';
+    document.getElementById('mfa-s1').classList.remove('active');
+    document.getElementById('mfa-s1').classList.add('done');
+    document.getElementById('mfa-s2').classList.add('active');
+    setTimeout(()=>{
+      document.getElementById('mfa-face-step').style.display='none';
+      document.getElementById('mfa-otp-step').style.display='block';
+      showToast('OTP sent to your email');
+    }, 1000);
+  }, 2000);
+}
+
+function selectOTPMethod(method, el) {
+  document.querySelectorAll('#mfa-otp-step .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const msgs = {
+    email: 'OTP sent to your email via SendGrid.',
+    sms: 'OTP sent to your phone via Twilio SMS.',
+    totp: 'Enter the 6-digit code from your Google Authenticator app.'
+  };
+  document.getElementById('otp-method-info').textContent = msgs[method];
+}
+
+function verifyMFAOTP() {
+  const inputs = document.querySelectorAll('#mfa-otp-step .otp-input');
+  const otp = Array.from(inputs).map(i=>i.value).join('');
+  if(otp.length===6) {
+    document.getElementById('mfa-s2').classList.remove('active');
+    document.getElementById('mfa-s2').classList.add('done');
+    document.getElementById('mfa-s3').classList.add('active');
+    showToast('✅ MFA complete! Welcome to SecureSphere.');
+    document.getElementById('user-name-display').textContent = currentUser?.name || 'Admin';
+    setTimeout(()=>{ showPage('dashboard'); showDashPage2('dashboard'); }, 1200);
+  } else {
+    showToast('Enter 6-digit OTP (demo: any 6 digits)');
+  }
+}
+function sendMFAOTP(){ showToast('New OTP sent!'); }
+function showDashPage2(n){
+  document.querySelectorAll('[id^="page-"]').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-'+n);
+  if(el) el.classList.add('active');
+}
+
+// ─── OTP INPUT NAVIGATION ─────────────────────────────────────────────────
+function otpNext(el, idx) {
+  if(el.value && el.nextElementSibling && el.nextElementSibling.classList.contains('otp-input')) {
+    el.nextElementSibling.focus();
+  }
+}
+
+// ─── THREAT GRID ─────────────────────────────────────────────────────────
+function buildThreatGrid() {
+  const grid = document.getElementById('threat-grid');
+  if(!grid) return;
+  grid.innerHTML = '';
+  for(let i=0;i<200;i++){
+    const cell = document.createElement('div');
+    cell.className = 'threat-cell';
+    const r = Math.random();
+    if(r>0.95) cell.classList.add('high');
+    else if(r>0.85) cell.classList.add('med');
+    else if(r>0.7) cell.classList.add('low');
+    grid.appendChild(cell);
+  }
+}
+buildThreatGrid();
+setInterval(()=>{
+  const cells = document.querySelectorAll('.threat-cell');
+  cells.forEach(c=>{
+    if(Math.random()>0.9){
+      c.className='threat-cell';
+      const r=Math.random();
+      if(r>0.95)c.classList.add('high');
+      else if(r>0.85)c.classList.add('med');
+      else if(r>0.7)c.classList.add('low');
+    }
+  });
+}, 2000);
+
+// ─── ACTIVITY LOGS ────────────────────────────────────────────────────────
+const logData = [
+  {user:'alex.dev@company.com',action:'LOGIN',resource:'/dashboard',ip:'192.168.1.10',status:'success',time:'2 min ago'},
+  {user:'sarah.mgr@company.com',action:'FILE_ACCESS',resource:'financial_report.pdf',ip:'192.168.1.22',status:'success',time:'5 min ago'},
+  {user:'unknown',action:'LOGIN_ATTEMPT',resource:'/login',ip:'192.168.1.44',status:'blocked',time:'8 min ago'},
+  {user:'john.analyst@company.com',action:'DATA_EXPORT',resource:'employee_records.db',ip:'10.0.0.5',status:'flagged',time:'15 min ago'},
+  {user:'admin@company.com',action:'USER_CREATE',resource:'/admin/users',ip:'192.168.1.1',status:'success',time:'1h ago'},
+  {user:'alex.dev@company.com',action:'API_CALL',resource:'/api/projects',ip:'192.168.1.10',status:'success',time:'1h ago'},
+  {user:'robot',action:'SQL_INJECT',resource:'/api/users?id=1\' OR 1=1',ip:'203.0.113.42',status:'blocked',time:'2h ago'},
+];
+const tbody = document.getElementById('activity-table-body');
+if(tbody) {
+  logData.forEach(l=>{
+    const tr = document.createElement('tr');
+    const statusClass = l.status==='success'?'success':l.status==='blocked'?'danger':'warning';
+    tr.innerHTML = `<td>${l.user}</td><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">${l.action}</code></td><td style="font-size:12px;color:var(--text3)">${l.resource}</td><td style="font-size:12px">${l.ip}</td><td><span class="badge badge-${statusClass}">${l.status}</span></td><td style="font-size:12px;color:var(--text3)">${l.time}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── ATTACK SIMULATOR ────────────────────────────────────────────────────
+function runSQLSim() {
+  const payload = document.getElementById('sql-payload').value;
+  const term = document.getElementById('sql-terminal');
+  term.innerHTML = '';
+  const lines = [
+    {cls:'cmd', text:`> Sending payload: ${payload}`},
+    {cls:'', text:'[00:01] WAF intercepted request...'},
+    {cls:'warn', text:'[00:02] ⚠ SQL injection pattern detected: OR 1=1'},
+    {cls:'warn', text:'[00:03] ⚠ DROP TABLE pattern detected — critical!'},
+    {cls:'err', text:'[00:04] 🚨 Request BLOCKED by WAF Rule #4421'},
+    {cls:'ok', text:'[00:05] ✅ Injection sanitized — parameterized query used'},
+    {cls:'ok', text:'[00:06] ✅ Attack logged to activity_logs table'},
+    {cls:'ok', text:'[00:07] ✅ Admin alert triggered via WebSocket'},
+    {cls:'', text:'[00:08] RESULT: Attack neutralized. No data compromised.'},
+  ];
+  lines.forEach((l,i)=>{
+    setTimeout(()=>{
+      const div = document.createElement('div');
+      div.className = l.cls;
+      div.textContent = l.text;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }, i*300);
+  });
+}
+
+function runBFSim() {
+  const target = document.getElementById('bf-target').value;
+  const rate = document.getElementById('bf-rate').value;
+  const term = document.getElementById('bf-terminal');
+  term.innerHTML = '';
+  const lines = [
+    {cls:'cmd', text:`> Target: ${target} @ ${rate} req/sec`},
+    {cls:'', text:'[00:01] Attempt 1/10 — FAILED (wrong password)'},
+    {cls:'', text:'[00:02] Attempt 2/10 — FAILED'},
+    {cls:'warn', text:'[00:03] ⚠ 3 consecutive failures — rate limiter triggered'},
+    {cls:'warn', text:'[00:04] ⚠ CAPTCHA challenge issued'},
+    {cls:'err', text:'[00:05] 🚨 5 failures — account temporarily locked (15min)'},
+    {cls:'ok', text:'[00:06] ✅ IP 192.168.1.44 added to blocklist'},
+    {cls:'ok', text:'[00:07] ✅ Admin alert sent via email (SendGrid) + WebSocket'},
+    {cls:'ok', text:'[00:08] ✅ Incident logged with full details'},
+    {cls:'', text:'RESULT: Brute force blocked. Account protected.'},
+  ];
+  lines.forEach((l,i)=>{
+    setTimeout(()=>{
+      const div = document.createElement('div');
+      div.className = l.cls;
+      div.textContent = l.text;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }, i*280);
+  });
+}
+
+// ─── CHATBOT (Claude API) ─────────────────────────────────────────────────
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if(!msg) return;
+  input.value = '';
+  const msgs = document.getElementById('chat-messages');
+  const userDiv = document.createElement('div');
+  userDiv.className = 'chat-msg user';
+  userDiv.innerHTML = `<div class="chat-bubble">${msg}</div>`;
+  msgs.appendChild(userDiv);
+  msgs.scrollTop = msgs.scrollHeight;
+  const thinkDiv = document.createElement('div');
+  thinkDiv.className = 'chat-msg bot';
+  thinkDiv.innerHTML = '<div class="chat-bubble" style="opacity:0.6">SecureBot is thinking...</div>';
+  msgs.appendChild(thinkDiv);
+  msgs.scrollTop = msgs.scrollHeight;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`You are SecureBot, an expert cybersecurity AI assistant for the SecureSphere enterprise platform. You help with: encryption/decryption (AES-256, RSA, etc.), threat analysis, security recommendations, explaining cyber attacks, and project security. Keep answers concise and practical. Format with bullet points when listing multiple items.`,
+        messages:[{role:'user',content:msg}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Sorry, I could not process that request.';
+    thinkDiv.querySelector('.chat-bubble').innerHTML = reply.replace(/\n/g,'<br>');
+    thinkDiv.querySelector('.chat-bubble').style.opacity = '1';
+  } catch(e) {
+    thinkDiv.querySelector('.chat-bubble').textContent = 'SecureBot is offline. Check your API connection.';
+    thinkDiv.querySelector('.chat-bubble').style.opacity = '1';
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ─── REAL-TIME ALERT SIMULATION (WebSocket simulation) ───────────────────
+setInterval(()=>{
+  const threats = [
+    'New login from unknown IP detected',
+    'File access anomaly flagged',
+    'API rate limit exceeded',
+    'Session token expired — re-auth required'
+  ];
+  const badge = document.getElementById('alert-badge');
+  if(badge) {
+    let n = parseInt(badge.textContent)||0;
+    badge.textContent = n+1;
+  }
+}, 30000);
+</script>
+</body>
+</html>
